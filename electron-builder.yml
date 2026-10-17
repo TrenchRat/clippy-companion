@@ -1,0 +1,30 @@
+appId: dev.sayuj.clippycompanion
+productName: Clippy Companion
+asar: true
+directories:
+  output: dist
+files:
+  - src/**/*
+  - assets/**/*
+  - package.json
+  - LICENSE
+  - THIRD-PARTY-NOTICES.md
+  - '!**/*.log'
+asarUnpack:
+  - node_modules/@openai/**/vendor/**/*
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: Clippy-Companion-Setup-${version}-${arch}.${ext}
+  signAndEditExecutable: false
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  runAfterFinish: true
+  deleteAppDataOnUninstall: false

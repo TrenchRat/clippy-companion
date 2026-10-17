@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.data/
+test-output/
+*.log
+.env*
+!.env.example
+auth.json
+*.secret

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Clippy</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section id="bubble" aria-label="Clippy chat">
+    <header><span>Clippy</span><button id="close" aria-label="Close dialogue"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 3 6 6m0-6-6 6"/></svg></button></header>
+    <div id="messages" role="log" aria-label="Conversation" aria-live="polite"></div>
+    <section id="connect" hidden aria-label="Connect your assistant">
+      <p id="connect-title">Connect your account</p>
+      <div id="connect-codex"><button id="login-codex" type="button">Sign in to Codex</button><p>Opens your browser. Uses your own account.</p></div>
+      <form id="connect-claude" hidden><label for="api-key">Your Anthropic API key</label><input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"><div><button type="submit">Connect Claude</button> <button id="get-key" type="button">Get API key</button></div><p>Uses your own API credits. Key encrypted on this computer.</p></form>
+      <button id="cancel-login" type="button" hidden>Cancel sign-in</button>
+      <button id="disconnect" type="button" hidden>Disconnect this account</button>
+    </section>
+    <p id="error" role="alert" hidden></p>
+    <div id="guide-controls" hidden><span id="guide-step"></span><button id="guide-next" type="button">Next</button><button id="guide-stop" type="button">End</button></div>
+    <form id="chat-form"><label class="sr-only" for="question">Message</label><textarea id="question" placeholder="Ask anything…" rows="2" maxlength="12000"></textarea><button id="send" type="submit">Send</button></form>
+    <footer><label class="sr-only" for="provider">Assistant</label><select id="provider" aria-label="Assistant"><option value="codex">Codex</option><option value="claude">Claude</option></select><span id="status" role="status"></span></footer>
+  </section>
+  <button id="character" aria-label="Clippy: click to chat, drag to move"><img id="clippy-image" src="../assets/clippy/35-RESTPOSE.webp" alt="Clippy" draggable="false"></button>
+  <script src="renderer.js"></script>
+</body>
+</html>

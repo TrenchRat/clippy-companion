@@ -1,0 +1,25 @@
+{
+  "name": "clippy-showcase",
+  "version": "0.2.0",
+  "private": true,
+  "description": "An old friend with a new brain. A personal Windows desktop companion.",
+  "main": "src/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.cjs",
+    "check": "node --check src/main.cjs && node --check src/preload.cjs && node --check src/core.cjs && node --check src/renderer.js",
+    "smoke": "electron . --smoke-test",
+    "dist": "electron-builder --win nsis --x64 --publish never",
+    "build:dir": "electron-builder --win --x64 --dir --publish never"
+  },
+  "devDependencies": {
+    "electron": "^42.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "productName": "Clippy Companion",
+  "license": "MIT",
+  "author": "Sayuj",
+  "dependencies": {
+    "@openai/codex": "0.163.0"
+  }
+}

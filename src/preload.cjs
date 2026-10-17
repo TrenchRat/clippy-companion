@@ -1,0 +1,28 @@
+const { contextBridge, ipcRenderer } = require('electron');
+contextBridge.exposeInMainWorld('clippy', {
+  state: () => ipcRenderer.invoke('state'),
+  connectionStatus:()=>ipcRenderer.invoke('connection:status'),
+  connectCodex:()=>ipcRenderer.invoke('connection:codex'),
+  connectClaude:key=>ipcRenderer.invoke('connection:claude',key),
+  cancelLogin:()=>ipcRenderer.invoke('connection:cancel'),
+  disconnect:provider=>ipcRenderer.invoke('connection:disconnect',provider),
+  openKeyPage:()=>ipcRenderer.invoke('connection:key-page'),
+  onConnection:callback=>ipcRenderer.on('connection-ui',()=>callback()),
+  ask: text => ipcRenderer.invoke('ask', text),
+  guideNext: () => ipcRenderer.invoke('guide:next'),
+  guideStop: () => ipcRenderer.invoke('guide:stop'),
+  onGuide: callback => ipcRenderer.on('guide-step',(_,step)=>callback(step)),
+  cancel: () => ipcRenderer.invoke('cancel'),
+  settings: settings => ipcRenderer.invoke('settings', settings),
+  addReminder: reminder => ipcRenderer.invoke('reminder:add', reminder),
+  finishReminder: id => ipcRenderer.invoke('reminder:finish', id),
+  clearChat: () => ipcRenderer.invoke('chat:clear'),
+  collapse: collapsed => ipcRenderer.invoke('collapse', collapsed),
+  toggle: () => ipcRenderer.invoke('toggle'),
+  drag: point => ipcRenderer.invoke('drag', point),
+  animate: name => ipcRenderer.invoke('animation', name),
+  hide: () => ipcRenderer.invoke('hide'),
+  onReminder: callback => ipcRenderer.on('reminder', (_, reminder) => callback(reminder)),
+  onShow: callback => ipcRenderer.on('show-bubble', () => callback()),
+  onAnimation: callback => ipcRenderer.on('animation', (_, name) => callback(name))
+});
