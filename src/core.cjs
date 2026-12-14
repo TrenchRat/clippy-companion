@@ -18,7 +18,7 @@ function readState(file) {
   if (!fs.existsSync(file)) return { provider: 'codex', messages: [], reminders: [], quiet: false };
   const value = JSON.parse(fs.readFileSync(file, 'utf8'));
   if (!Array.isArray(value.messages) || !Array.isArray(value.reminders)) throw new Error('Saved companion data is damaged. Your file has been preserved.');
-  return { ...value, messages: [], provider: value.provider === 'claude' ? 'claude' : 'codex' };
+  return { ...value, messages: [], provider: ['codex', 'claude', 'gemini'].includes(value.provider) ? value.provider : 'codex' };
 }
 
 function writeState(file, state) {

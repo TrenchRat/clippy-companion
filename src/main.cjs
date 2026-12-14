@@ -7,7 +7,7 @@ const { pathToFileURL } = require('node:url');
 const { validateReminder, dueReminders, readState, writeState, conversationPrompt, providerArgs } = require('./core.cjs');
 const { bubblePosition } = require('./position.cjs');
 const {schema:guideSchema,wantsGuide,parseStep,targetBounds,guidePrompt} = require('./guide.cjs');
-const {isolatedCodexEnvironment,bundledCodex,createKeyStore,claudeRequest}=require('./connectors.cjs');
+const {isolatedCodexEnvironment,bundledCodex,createKeyStore,claudeRequest,geminiRequest}=require('./connectors.cjs');
 
 const root = path.resolve(__dirname, '..');
 const smoke = process.argv.includes('--smoke-test');
@@ -24,11 +24,12 @@ fs.mkdirSync(logDirectory, {recursive:true});
 function startupLog(message) { fs.appendFileSync(path.join(logDirectory,'startup.log'), `${new Date().toISOString()} ${message}\n`); }
 
 const providers = {};
-let keyStore, codexHome, loginProcess=null;
-let connected={codex:false,claude:false};
+let keyStore, geminiKeyStore, codexHome, loginProcess=null;
+let connected={codex:false,claude:false,gemini:false};
 function codexEnvironment(){return isolatedCodexEnvironment(process.env,codexHome);}
 async function refreshConnections(){
   connected.claude=keyStore.has();
+  connected.gemini=geminiKeyStore.has();
   connected.codex=false;
   if(providers.codex) {
     connected.codex=await new Promise(resolve=>{
@@ -39,7 +40,12 @@ async function refreshConnections(){
   }
   return publicState();
 }
-function requireConnection(provider){if(!connected[provider])throw new Error(`Connect your own ${provider==='codex'?'Codex account':'Claude API key'} first.`);}
+function requireConnection(provider){
+  if(!connected[provider]){
+    const label=provider==='codex'?'Codex account':provider==='gemini'?'Gemini API key':'Claude API key';
+    throw new Error(`Connect your own ${label} first.`);
+  }
+}
 function save() { writeState(file, state); }
 function publicState() { return { ...state, providers:{...connected}, busy:!!active, codexAvailable:!!providers.codex }; }
 function anchorBubble() {
@@ -74,10 +80,12 @@ function terminate() {
 
 async function runProvider(provider,prompt,options={}) {
   requireConnection(provider);
-  if(provider==='claude') {
+  if(provider==='claude'||provider==='gemini') {
     const controller=new AbortController(); const operation={abort:controller,cancelled:false};active=operation;
     const timer=setTimeout(()=>controller.abort(),120000);
-    try{return await claudeRequest({key:keyStore.read(),prompt,image:options.screenshot,schema:options.schema,signal:controller.signal});}
+    const request=provider==='gemini'?geminiRequest:claudeRequest;
+    const store=provider==='gemini'?geminiKeyStore:keyStore;
+    try{return await request({key:store.read(),prompt,image:options.screenshot,schema:options.schema,signal:controller.signal});}
     finally{clearTimeout(timer);if(active===operation)active=null;}
   }
   const directory=fs.mkdtempSync(path.join(app.getPath('temp'),'clippy-provider-'));
@@ -216,6 +224,7 @@ app.whenReady().then(async () => {
   save(); // Remove legacy saved conversation history at startup.
   codexHome=path.join(app.getPath('userData'),'codex');fs.mkdirSync(codexHome,{recursive:true});
   keyStore=createKeyStore(path.join(app.getPath('userData'),'claude.secret'),safeStorage);
+  geminiKeyStore=createKeyStore(path.join(app.getPath('userData'),'gemini.secret'),safeStorage,{pattern:/^AIza[A-Za-z0-9_-]{20,}$/,invalidMessage:'Enter a valid Gemini API key.'});
   providers.codex=bundledCodex();
   await refreshConnections();
   const area = screen.getPrimaryDisplay().workArea;
@@ -239,6 +248,9 @@ app.whenReady().then(async () => {
   handle('connection:claude',async key=>{
     keyStore.save(key);connected.claude=true;state.provider='claude';save();return publicState();
   });
+  handle('connection:gemini',async key=>{
+    geminiKeyStore.save(key);connected.gemini=true;state.provider='gemini';save();return publicState();
+  });
   handle('connection:codex',async()=>{
     if(loginProcess)throw new Error('Codex sign-in is already open in your browser.');
     if(!providers.codex)throw new Error('The bundled Codex runtime is missing. Reinstall Clippy.');
@@ -256,19 +268,20 @@ app.whenReady().then(async () => {
   handle('connection:disconnect',async provider=>{
     if(active||guideBusy)throw new Error('Stop the current response first.');
     if(provider==='claude')keyStore.remove();
+    else if(provider==='gemini')geminiKeyStore.remove();
     else if(provider==='codex'){
       const auth=path.join(codexHome,'auth.json');if(fs.existsSync(auth))fs.unlinkSync(auth);
     }else throw new Error('Unknown provider.');
     return refreshConnections();
   });
-  handle('connection:key-page',()=>shell.openExternal('https://platform.claude.com/settings/keys'));
+  handle('connection:key-page',provider=>shell.openExternal(provider==='gemini'?'https://aistudio.google.com/apikey':'https://platform.claude.com/settings/keys'));
   handle('ask', ask);
   handle('cancel', () => { terminate(); if(guideSession) stopGuide(); return true; });
   handle('guide:next', () => guideQuestion('',true));
   handle('guide:stop', () => { terminate(); stopGuide(); return true; });
   handle('settings', input => {
     if (input?.provider !== undefined) {
-      if (!['codex', 'claude'].includes(input.provider)) throw new Error('Choose Claude or Codex.');
+      if (!['codex', 'claude', 'gemini'].includes(input.provider)) throw new Error('Choose Codex, Claude, or Gemini.');
       state.provider = input.provider;
     }
     if (typeof input?.quiet === 'boolean') state.quiet = input.quiet;
@@ -336,14 +349,18 @@ app.whenReady().then(async () => {
         return { providers: initial.providers, providerSwitch: true, overflow, title: document.title };
       })()`);
       if (result.overflow) throw new Error(JSON.stringify(result));
-      if(connected.codex||connected.claude) throw new Error('Clean install unexpectedly has a connected provider');
+      if(connected.codex||connected.claude||connected.gemini) throw new Error('Clean install unexpectedly has a connected provider');
       result.cleanInstallDisconnected=true;
       result.bundledCodex=!!providers.codex;
       if(!providers.codex)throw new Error('Bundled Codex runtime not found');
       const testKey='sk-ant-smoke-test-only-not-real';
       keyStore.save(testKey);
       if(keyStore.read()!==testKey||fs.readFileSync(path.join(app.getPath('userData'),'claude.secret')).includes(Buffer.from(testKey)))throw new Error('Windows key encryption failed');
-      keyStore.remove();result.windowsCredentialEncryption=true;
+      keyStore.remove();
+      const geminiTestKey='AIzaSmokeTestOnlyNotReal123';
+      geminiKeyStore.save(geminiTestKey);
+      if(geminiKeyStore.read()!==geminiTestKey||fs.readFileSync(path.join(app.getPath('userData'),'gemini.secret')).includes(Buffer.from(geminiTestKey)))throw new Error('Windows Gemini key encryption failed');
+      geminiKeyStore.remove();result.windowsCredentialEncryption=true;
       result.trayIcon = { empty:icon.isEmpty(), size:icon.getSize(), contextMenuOnCharacter:true };
       const before = pet.getBounds();
       for (let i=0;i<5;i++) {
@@ -424,6 +441,14 @@ app.whenReady().then(async () => {
         try {
           const reply = await ask('Say hello as Clippy in one short sentence.');
           result.claudeAnswer = reply.answer;
+        } finally { state.provider = previousProvider; save(); }
+      }
+      if (process.argv.includes('--test-gemini')) {
+        const previousProvider = state.provider;
+        state.provider = 'gemini';
+        try {
+          const reply = await ask('Say hello as Clippy in one short sentence.');
+          result.geminiAnswer = reply.answer;
         } finally { state.provider = previousProvider; save(); }
       }
       fs.writeFileSync(path.join(output, 'smoke.json'), JSON.stringify(result, null, 2));

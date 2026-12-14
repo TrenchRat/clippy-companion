@@ -33,6 +33,9 @@ test('restart discards legacy chats and new chat history is never saved',t=>{
   const legacy={provider:'claude',messages:[{role:'user',content:'private old question'}],reminders:[],position:{x:50,y:60},quiet:true};
   fs.writeFileSync(file,JSON.stringify(legacy));
   const state=readState(file);assert.deepEqual(state.messages,[]);assert.equal(state.provider,'claude');assert.deepEqual(state.position,legacy.position);
+  const geminiFile=path.join(directory,'gemini-state.json');
+  fs.writeFileSync(geminiFile,JSON.stringify({provider:'gemini',messages:[],reminders:[]}));
+  assert.equal(readState(geminiFile).provider,'gemini');
   state.messages.push({role:'user',content:'private new question'});writeState(file,state);
   assert.equal(state.messages.length,1);assert.deepEqual(JSON.parse(fs.readFileSync(file,'utf8')).messages,[]);assert.deepEqual(readState(file).messages,[]);
   assert.ok(!fs.readFileSync(file,'utf8').includes('private'));

@@ -58,8 +58,8 @@ if (characterSurface) {
     if(!state)return;
     const provider=state.provider,needs=force||!state.providers[provider];
     $('#connect').hidden=!needs;$('#messages').hidden=needs;$('#chat-form').hidden=needs;
-    $('#connect-codex').hidden=provider!=='codex';$('#connect-claude').hidden=provider!=='claude';
-    $('#connect-title').textContent=provider==='codex'?'Connect your Codex account':'Connect your Claude API key';
+    $('#connect-codex').hidden=provider!=='codex';$('#connect-claude').hidden=provider!=='claude';$('#connect-gemini').hidden=provider!=='gemini';
+    $('#connect-title').textContent=provider==='codex'?'Connect your Codex account':provider==='gemini'?'Connect your Gemini API key':'Connect your Claude API key';
     $('#disconnect').hidden=!state.providers[provider];
     $('#login-codex').disabled=connecting||!state.codexAvailable;
     $('#login-codex').textContent=connecting?'Waiting for browser sign-in…':'Sign in to Codex';
@@ -78,7 +78,13 @@ if (characterSurface) {
     try{state=await window.clippy.connectClaude($('#api-key').value);$('#api-key').value='';$('#provider').value=state.provider;renderConnection();renderMessages();}
     catch(error){showError(error.message);}
   };
-  $('#get-key').onclick=()=>window.clippy.openKeyPage();
+  $('#connect-gemini').onsubmit=async event=>{
+    event.preventDefault();showError('');
+    try{state=await window.clippy.connectGemini($('#gemini-api-key').value);$('#gemini-api-key').value='';$('#provider').value=state.provider;renderConnection();renderMessages();}
+    catch(error){showError(error.message);}
+  };
+  $('#get-key').onclick=()=>window.clippy.openKeyPage('claude');
+  $('#get-gemini-key').onclick=()=>window.clippy.openKeyPage('gemini');
   $('#disconnect').onclick=async()=>{try{state=await window.clippy.disconnect(state.provider);renderConnection();}catch(error){showError(error.message);}};
   function renderGuide(step) {
     currentGuide=step;

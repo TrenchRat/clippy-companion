@@ -5,6 +5,7 @@ const files=execFileSync('git',['ls-files','--cached','-z'],{cwd:root,encoding:'
 const tests=[
  ['private key',/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/],
  ['provider key',/\bsk-(?:proj|svcacct)-[A-Za-z0-9_-]{30,}|\bsk-ant-(?:api\d{2}-)?[A-Za-z0-9_-]{40,}/],
+ ['Gemini API key',/\bAIza[0-9A-Za-z_-]{35}\b/],
  ['GitHub token',/\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{40,}/],
  ['credential in URL',/https?:\/\/[^/\s:]+:[^@\s]+@/],
  ['personal home path',/[A-Z]:\\Users\\(?!Public\\|Default\\)[^\\\s]+\\/i]

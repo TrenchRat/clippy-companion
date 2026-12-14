@@ -15,13 +15,14 @@
       <p id="connect-title">Connect your account</p>
       <div id="connect-codex"><button id="login-codex" type="button">Sign in to Codex</button><p>Opens your browser. Uses your own account.</p></div>
       <form id="connect-claude" hidden><label for="api-key">Your Anthropic API key</label><input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"><div><button type="submit">Connect Claude</button> <button id="get-key" type="button">Get API key</button></div><p>Uses your own API credits. Key encrypted on this computer.</p></form>
+      <form id="connect-gemini" hidden><label for="gemini-api-key">Your Gemini API key</label><input id="gemini-api-key" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…"><div><button type="submit">Connect Gemini</button> <button id="get-gemini-key" type="button">Get API key</button></div><p>Uses your own API key. Key encrypted on this computer.</p></form>
       <button id="cancel-login" type="button" hidden>Cancel sign-in</button>
       <button id="disconnect" type="button" hidden>Disconnect this account</button>
     </section>
     <p id="error" role="alert" hidden></p>
     <div id="guide-controls" hidden><span id="guide-step"></span><button id="guide-next" type="button">Next</button><button id="guide-stop" type="button">End</button></div>
     <form id="chat-form"><label class="sr-only" for="question">Message</label><textarea id="question" placeholder="Ask anything…" rows="2" maxlength="12000"></textarea><button id="send" type="submit">Send</button></form>
-    <footer><label class="sr-only" for="provider">Assistant</label><select id="provider" aria-label="Assistant"><option value="codex">Codex</option><option value="claude">Claude</option></select><span id="status" role="status"></span></footer>
+    <footer><label class="sr-only" for="provider">Assistant</label><select id="provider" aria-label="Assistant"><option value="codex">Codex</option><option value="claude">Claude</option><option value="gemini">Gemini</option></select><span id="status" role="status"></span></footer>
   </section>
   <button id="character" aria-label="Clippy: click to chat, drag to move"><img id="clippy-image" src="../assets/clippy/35-RESTPOSE.webp" alt="Clippy" draggable="false"></button>
   <script src="renderer.js"></script>
