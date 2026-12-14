@@ -1,3 +1,6 @@
+# FORK INFO:
+Added Gemini support. That's it.
+
 <img src="assets/clippy/19-WAVE.webp" width="124" align="right" alt="Clippy waving hello">
 
 # Clippy Companion
